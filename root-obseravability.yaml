@@ -1,0 +1,40 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: observability-stack
+  namespace: argocd
+spec:
+  project: default
+  source:
+    #instead of putting a git repo, we point ArgoCD to the helm chart
+    repoURL: 'https://prometheus-community.github.io/helm-charts'
+    targetRevision: 56.6.0
+    chart: 'kube-prometheus-stack'
+
+    helm:
+      # We pass custom values to the Helm chart to optimize it for our small cluster
+      values: |
+        grafana:
+          adminPassword: "admin" # Change this later
+        prometheus:
+          prometheusSpec:
+            scrapeInterval: "15s"
+            # Limit resource usage to protect your $100 AWS budget
+            resources:
+              requests:
+                memory: 400Mi
+              limits:
+                memory: 800Mi
+        alertmanager:
+          enabled: true
+  
+  destination:
+    server: 'https://kubernetes.default.svc'
+    namespace: monitoring
+    
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true

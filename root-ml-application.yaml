@@ -1,0 +1,26 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: mlops-workloads
+  namespace: argocd
+spec:
+  project: default
+  source:
+    # IMPORTANT: Update this URL to match your actual GitHub repository link later
+    repoURL: 'https://github.com/Abhinav389/mlops-gitops-manifests.git'
+    targetRevision: HEAD
+    
+    # This points ArgoCD directly to your production ML overlay
+    path: workloads/self-healing-ml-api/overlays/prod
+  
+  destination:
+    # This tells ArgoCD to deploy to the same cluster it is running on
+    server: 'https://kubernetes.default.svc'
+    namespace: ml-api-prod
+    
+  syncPolicy:
+    automated:
+      prune: true      
+      selfHeal: true   # The GitOps superpower: reverts manual cluster changes automatically
+    syncOptions:
+      - CreateNamespace=true
